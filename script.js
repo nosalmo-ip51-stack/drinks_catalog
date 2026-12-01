@@ -1,14 +1,18 @@
+const DB_NAME = "DrinksCatalogDB";
+const DB_VERSION = 1;
+const STORE_NAME = "cocktails";
 const STORAGE_KEY = "drinksCatalogItems";
 
-const defaultDrinks = [
+const catalogDrinks = [
   {
     id: 1,
     name: "Латте Макіато",
     type: "Гарячі напої",
     timeMinutes: 15,
     alcohol: false,
-    ingredients: "Еспресо, гаряче молоко, молочна піна",
-    instructions: "Збийте молоко в піну та повільно влийте еспресо.",
+    ingredients: "Еспресо (60 мл), гаряче молоко (180 мл), молочна піна",
+    instructions:
+      "Збийте молоко в щільну піну, перелийте у склянку та тонкою цівкою влийте свіжозварений еспресо.",
     image: "assets/img/latte.jpg",
   },
   {
@@ -17,8 +21,10 @@ const defaultDrinks = [
     type: "Коктейлі",
     timeMinutes: 10,
     alcohol: true,
-    ingredients: "Білий ром, свіжа м’ята, лайм, цукор, содова, лід",
-    instructions: "Розімніть м’яту з лаймом, додайте лід, ром і содову.",
+    ingredients:
+      "Білий ром (50 мл), свіжа м’ята (10 листочків), лайм (1/2 шт.), тростинний цукор (2 ч. л.), содова, лід",
+    instructions:
+      "Легко розімніть м’яту з лаймом і цукром, заповніть склянку льодом, додайте ром і долийте содову.",
     image: "assets/img/mojito.jpg",
   },
   {
@@ -27,8 +33,10 @@ const defaultDrinks = [
     type: "Гарячі напої",
     timeMinutes: 5,
     alcohol: false,
-    ingredients: "Зелений чай, м’ята, лимон, мед",
-    instructions: "Заваріть чай із м’ятою 5 хвилин і додайте лимон.",
+    ingredients:
+      "Зелений листовий чай (1.5 ч. л.), свіжа м’ята, лимон (2 скибки), мед (1 ч. л.)",
+    instructions:
+      "Залийте чай та м’яту гарячою водою (85 °C), настоюйте 5 хвилин, додайте лимон і мед.",
     image: "assets/img/tea.jpg",
   },
   {
@@ -37,8 +45,10 @@ const defaultDrinks = [
     type: "Коктейлі",
     timeMinutes: 7,
     alcohol: true,
-    ingredients: "Текіла, лікер трипл-сек, сік лайма, сіль, лід",
-    instructions: "Збовтайте з льодом у шейкері та перелийте у келих.",
+    ingredients:
+      "Срібляста текіла (50 мл), апельсиновий лікер (25 мл), сік лайма (25 мл), сіль для краю келиха, лід",
+    instructions:
+      "Натріть край келиха лаймом та занурте в сіль. Збовтайте інгредієнти з льодом у шейкері й процідіть.",
     image: "assets/img/margarita.jpg",
   },
   {
@@ -47,8 +57,10 @@ const defaultDrinks = [
     type: "Коктейлі",
     timeMinutes: 10,
     alcohol: false,
-    ingredients: "Свіжа м’ята, лайм, цукор, содова, лід",
-    instructions: "Подрібніть лайм і м’яту з льодом та долийте содову.",
+    ingredients:
+      "Свіжа м’ята, лайм, цукровий сироп або цукор, лимонний лимонад або содова, лід",
+    instructions:
+      "Подрібніть лайм і м’яту з цукром, додайте лід та влийте охолоджену содову чи лимонад.",
     image: "assets/img/virgin_mojito.jpg",
   },
   {
@@ -57,46 +69,13 @@ const defaultDrinks = [
     type: "Гарячі напої",
     timeMinutes: 20,
     alcohol: true,
-    ingredients: "Червоне вино, апельсин, кориця, гвоздика, мед",
-    instructions: "Прогрійте вино зі спеціями та апельсином без кипіння.",
+    ingredients:
+      "Червоне сухе вино (750 мл), апельсин (1 шт.), паличка кориці, гвоздика (3 бутони), мед (2 ст. л.)",
+    instructions:
+      "Змішайте вино зі спеціями та кружальцями апельсина, прогрійте на повільному вогні 15–20 хв без кипіння, додайте мед.",
     image: "assets/img/glintwein.jpg",
   },
 ];
-
-let drinksState = [];
-let isAnimationPaused = false;
-
-// Завантажує реальні дані каталогу з localStorage або використовує базовий масив
-function loadDrinksData() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [...defaultDrinks];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0
-      ? parsed
-      : [...defaultDrinks];
-  } catch (error) {
-    console.error("Помилка читання даних напоїв:", error);
-    return [...defaultDrinks];
-  }
-}
-
-function saveDrinksData(items) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-}
-
-// Обчислює частку «наливання» (0.25..1.0) на основі реального часу приготування напою
-function calculatePourRatio(timeMinutes) {
-  const minutes = Number(timeMinutes) || 10;
-  const clamped = Math.max(5, Math.min(25, minutes));
-  return Number((clamped / 25).toFixed(2));
-}
-
-function getLiquidVariantClass(drink) {
-  if (drink.type === "Коктейлі") return "pour-liquid--cocktail";
-  if (drink.type === "Гарячі напої") return "pour-liquid--hot";
-  return "";
-}
 
 function escapeHtml(value) {
   return String(value)
@@ -106,144 +85,309 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-// Відображає картки рецептів із даних стану та прив'язує коефіцієнт наливання до кожного напою
-function renderDrinks(items) {
-  const listEl = document.getElementById("drinks-list");
-  const countEl = document.getElementById("drinks-count");
+function saveLocalSavedDrinks(items) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch (error) {
+    console.error("Помилка запису в localStorage:", error);
+  }
+}
 
-  if (countEl) {
-    countEl.textContent = `Рецептів у каталозі: ${items.length}`;
+function loadLocalSavedDrinks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (error) {
+    console.error("Пошкоджені дані в localStorage:", error);
+    return [];
+  }
+}
+
+function openDrinksDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("IndexedDB недоступна"));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveCocktailToDB(drink) {
+  const db = await openDrinksDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(drink);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getSavedCocktailsFromDB() {
+  try {
+    const db = await openDrinksDB();
+    const items = await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    saveLocalSavedDrinks(items);
+    return items;
+  } catch (error) {
+    console.warn("Використовується резервне читання з localStorage:", error);
+    return loadLocalSavedDrinks();
+  }
+}
+
+async function removeCocktailFromDB(id) {
+  const db = await openDrinksDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).delete(Number(id));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Повторно використовувана функція рендеру списку карток рецептів (з практикуму 7)
+function renderDrinksList(drinks, options = {}) {
+  const { showSaveBtn = true, showRemoveBtn = false } = options;
+
+  if (!Array.isArray(drinks) || drinks.length === 0) {
+    return "<p>Рецептів за цим розділом поки немає.</p>";
   }
 
-  if (!listEl) return;
-
-  listEl.innerHTML = items
-    .map((drink) => {
-      const ratio = calculatePourRatio(drink.timeMinutes);
-      const percent = Math.round(ratio * 100);
-      const liquidClass = getLiquidVariantClass(drink);
-
-      return `
-            <article class="recipe-card" data-id="${drink.id}" style="--pour-level: ${ratio}; border: 1px solid ${drink.alcohol ? "#ffcccc" : "#ccffcc"};">
-                <div class="card-image">
-                    <span class="badge ${drink.type === "Коктейлі" ? "badge-cocktail" : "badge-hot"}">${escapeHtml(drink.type)}</span>
-                    <img src="${escapeHtml(drink.image || "assets/img/latte.jpg")}" alt="${escapeHtml(drink.name)}" style="width:100%; height:200px; object-fit:cover; border-radius:8px 8px 0 0;" />
-                </div>
-                <div class="card-content" style="padding:15px;">
-                    <h3 style="margin-top:0; margin-bottom:8px; color:#333;">${escapeHtml(drink.name)}</h3>
-                    <p style="margin:4px 0; color:#666;">🕒 Час: <strong>${Number(drink.timeMinutes) || 10} хв.</strong></p>
-                    <p style="margin:4px 0; color:#666;">🍸 Статус: <strong>${drink.alcohol ? "Містить алкоголь" : "Безалкогольний"}</strong></p>
-
-                    <div class="pour-meter">
-                        <div class="pour-meter__header">
-                            <span>Рівень наливання</span>
-                            <span>${percent}%</span>
-                        </div>
-                        <div class="pour-glass" aria-hidden="true">
-                            <div class="pour-liquid ${liquidClass}"></div>
+  return `
+        <div class="cards">
+            ${drinks
+              .map(
+                (drink) => `
+                <article class="recipe-card" style="border: 1px solid ${drink.alcohol ? "#ffcccc" : "#ccffcc"};">
+                    <div class="card-image">
+                        <span class="badge ${drink.type === "Коктейлі" ? "badge-cocktail" : "badge-hot"}">${escapeHtml(drink.type || "Напій")}</span>
+                        <img src="${escapeHtml(drink.image || "assets/img/latte.jpg")}" alt="${escapeHtml(drink.name)}" style="width:100%; height:200px; object-fit:cover; border-radius:8px 8px 0 0;" />
+                    </div>
+                    <div class="card-content" style="padding:15px;">
+                        <h3 style="margin-top:0; margin-bottom:8px; color:#333;">${escapeHtml(drink.name)}</h3>
+                        <p style="margin:4px 0; color:#666;">🕒 Час: <strong>${Number(drink.timeMinutes) || 10} хв.</strong></p>
+                        <p style="margin:4px 0; color:#666;">🍸 Статус: <strong>${drink.alcohol ? "Містить алкоголь" : "Безалкогольний"}</strong></p>
+                        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;">
+                            <a href="/cocktails/${drink.id}" data-link style="padding:6px 12px; background:#8B0000; color:#fff; text-decoration:none; border-radius:4px; font-size:14px;">Деталі рецепта</a>
+                            ${showSaveBtn ? `<button type="button" data-save-id="${drink.id}" style="padding:6px 12px; cursor:pointer;">Зберегти рецепт</button>` : ""}
+                            ${showRemoveBtn ? `<button type="button" data-remove-id="${drink.id}" style="padding:6px 12px; cursor:pointer; background:#b71c1c; color:#fff; border:none; border-radius:4px;">Видалити</button>` : ""}
                         </div>
                     </div>
-
-                    <button type="button" class="pour-toggle-btn" data-toggle-card style="margin-top:12px; width:100%;">
-                        Відкрити рецепт та налити
-                    </button>
-
-                    <div class="recipe-details">
-                        <p style="margin:4px 0; font-size:14px; color:#444;"><strong>Інгредієнти:</strong> ${escapeHtml(drink.ingredients || "М’ята, лід, цитрус")}</p>
-                        <p style="margin:4px 0; font-size:14px; color:#444;"><strong>Приготування:</strong> ${escapeHtml(drink.instructions || "Змішати інгредієнти та подати охолодженим.")}</p>
-                    </div>
-                </div>
-            </article>
-        `;
-    })
-    .join("");
+                </article>
+            `,
+              )
+              .join("")}
+        </div>
+    `;
 }
 
-// Перемикає відкриття картки й запускає/згортає CSS-анімацію наливання напою
-function toggleRecipeCard(cardEl) {
-  if (!cardEl) return;
-  const isNowOpen = cardEl.classList.toggle("is-open");
-  const btn = cardEl.querySelector("[data-toggle-card]");
-  if (btn) {
-    btn.textContent = isNowOpen
-      ? "Згорнути картку"
-      : "Відкрити рецепт та налити";
-  }
+// Повторно використовувана функція рендеру детальної картки одного рецепта
+function renderDrinkDetailCard(drink) {
+  return `
+        <article class="recipe-card" style="max-width: 680px; border: 1px solid #ddd; padding: 20px; border-radius: 10px; background: #fff;">
+            <img src="${escapeHtml(drink.image || "assets/img/latte.jpg")}" alt="${escapeHtml(drink.name)}" style="width:100%; max-height:320px; object-fit:cover; border-radius:8px; margin-bottom:16px;" />
+            <span class="badge ${drink.type === "Коктейлі" ? "badge-cocktail" : "badge-hot"}">${escapeHtml(drink.type || "Напій")}</span>
+            <h2 style="margin-top:10px; margin-bottom:10px;">${escapeHtml(drink.name)}</h2>
+            <p style="margin:6px 0; color:#555;">🕒 Час приготування: <strong>${Number(drink.timeMinutes) || 10} хв.</strong></p>
+            <p style="margin:6px 0; color:#555;">🍸 Статус: <strong>${drink.alcohol ? "Містить алкоголь" : "Безалкогольний"}</strong></p>
+            <p style="margin:12px 0; color:#333;"><strong>Інгредієнти:</strong> ${escapeHtml(drink.ingredients || "Не вказано")}</p>
+            <p style="margin:12px 0; color:#333;"><strong>Інструкція приготування:</strong> ${escapeHtml(drink.instructions || "Не вказано")}</p>
+            <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" data-save-id="${drink.id}" style="padding:8px 16px; background:#2e7d32; color:#fff; border:none; border-radius:4px; cursor:pointer;">Зберегти рецепт</button>
+                <a href="/" data-link style="padding:8px 16px; background:#444; color:#fff; text-decoration:none; border-radius:4px;">← Назад до каталогу</a>
+                <a href="/saved" data-link style="padding:8px 16px; background:#8B0000; color:#fff; text-decoration:none; border-radius:4px;">Збережені рецепти</a>
+            </div>
+        </article>
+    `;
 }
 
-// Керує станом паузи для всіх CSS-анімацій наливання на сторінці
-function togglePourPause() {
-  isAnimationPaused = !isAnimationPaused;
-  document.body.classList.toggle("pour-paused", isAnimationPaused);
-  const pauseBtn = document.getElementById("toggle-pour-pause-btn");
-  if (pauseBtn) {
-    pauseBtn.textContent = isAnimationPaused
-      ? "Продовжити анімацію"
-      : "Призупинити анімацію";
-  }
-}
+// View 1 (/): Пошук та список рецептів каталогу
+function renderHomeView(container) {
+  container.innerHTML = `
+        <h2>Пошук і список рецептів напоїв</h2>
+        <div style="margin-bottom: 18px;">
+            <input id="search-input" type="text" placeholder="Пошук за назвою або інгредієнтом (наприклад: м'ята, лайм, вино)..." style="width: 100%; max-width: 480px; padding: 10px; border-radius: 6px; border: 1px solid #ccc;" />
+        </div>
+        <div id="router-notice" style="margin-bottom: 12px; color: #1b5e20; font-weight: 600;"></div>
+        <div id="catalog-results">${renderDrinksList(catalogDrinks, { showSaveBtn: true, showRemoveBtn: false })}</div>
+    `;
 
-document.addEventListener("DOMContentLoaded", () => {
-  drinksState = loadDrinksData();
-  saveDrinksData(drinksState);
-  renderDrinks(drinksState);
+  const searchInput = document.getElementById("search-input");
+  const resultsBox = document.getElementById("catalog-results");
 
-  const listEl = document.getElementById("drinks-list");
-  const formEl = document.getElementById("add-recipe-form");
-  const pauseBtn = document.getElementById("toggle-pour-pause-btn");
-
-  if (listEl) {
-    listEl.addEventListener("click", (event) => {
-      const btn = event.target.closest("[data-toggle-card]");
-      if (!btn) return;
-      const card = btn.closest(".recipe-card");
-      toggleRecipeCard(card);
+  if (searchInput && resultsBox) {
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = !q
+        ? catalogDrinks
+        : catalogDrinks.filter(
+            (d) =>
+              d.name.toLowerCase().includes(q) ||
+              (d.ingredients && d.ingredients.toLowerCase().includes(q)) ||
+              (d.type && d.type.toLowerCase().includes(q)),
+          );
+      resultsBox.innerHTML = renderDrinksList(filtered, {
+        showSaveBtn: true,
+        showRemoveBtn: false,
+      });
     });
   }
+}
 
-  if (pauseBtn) {
-    pauseBtn.addEventListener("click", togglePourPause);
+// View 2 (/cocktails/:id): Деталі конкретного рецепта за id
+async function renderCocktailDetailView(container, params) {
+  const id = Number(params.id);
+  const saved = await getSavedCocktailsFromDB();
+  const drink =
+    catalogDrinks.find((d) => Number(d.id) === id) ||
+    saved.find((d) => Number(d.id) === id);
+
+  if (!drink) {
+    renderNotFoundView(
+      container,
+      `Рецепт з ідентифікатором #${escapeHtml(params.id)} не знайдено.`,
+    );
+    return;
   }
 
-  if (formEl) {
-    formEl.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const name = document.getElementById("recipe-name").value.trim();
-      const ingredients = document
-        .getElementById("recipe-ingredients")
-        .value.trim();
-      const instructions = document
-        .getElementById("recipe-instructions")
-        .value.trim();
-      const type = document.getElementById("recipe-type").value;
-      const timeMinutes =
-        Number(document.getElementById("recipe-time").value) || 10;
-      const alcohol = document.getElementById("recipe-alcohol").checked;
+  container.innerHTML = `
+        <div id="router-notice" style="margin-bottom: 12px; color: #1b5e20; font-weight: 600;"></div>
+        ${renderDrinkDetailCard(drink)}
+    `;
+}
 
-      if (!name) return;
+// View 3 (/saved): Збережені рецепти зі сховища "cocktails" для офлайн-перегляду
+async function renderSavedCocktailsView(container) {
+  const savedItems = await getSavedCocktailsFromDB();
+  container.innerHTML = `
+        <h2>Збережені рецепти (сховище «cocktails» — офлайн-перегляд)</h2>
+        <div id="router-notice" style="margin-bottom: 12px; color: #1b5e20; font-weight: 600;"></div>
+        ${renderDrinksList(savedItems, { showSaveBtn: false, showRemoveBtn: true })}
+    `;
+}
 
-      const nextId = drinksState.length
-        ? Math.max(...drinksState.map((d) => Number(d.id) || 0)) + 1
-        : 1;
+// Сторінка 404 для неіснуючих маршрутів
+function renderNotFoundView(
+  container,
+  message = "Сторінку не знайдено (404).",
+) {
+  container.innerHTML = `
+        <section style="padding: 24px; background: #fff; border: 1px solid #ddd; border-radius: 8px; max-width: 520px;">
+            <h2>404 — Маршрут не знайдено</h2>
+            <p style="color:#555;">${escapeHtml(message)}</p>
+            <a href="/" data-link style="display:inline-block; margin-top:12px; padding:10px 18px; background:#8B0000; color:#fff; text-decoration:none; border-radius:4px;">Повернутися на головну</a>
+        </section>
+    `;
+}
 
-      const newDrink = {
-        id: nextId,
-        name,
-        type,
-        timeMinutes,
-        alcohol,
-        ingredients,
-        instructions,
-        image:
-          type === "Коктейлі"
-            ? "assets/img/mojito.jpg"
-            : "assets/img/latte.jpg",
-      };
+// Таблиця маршрутів SPA для домену «Каталог рецептів напоїв» (Варіант №15)
+const routes = [
+  { path: "/", view: renderHomeView },
+  { path: "/cocktails/:id", view: renderCocktailDetailView },
+  { path: "/saved", view: renderSavedCocktailsView },
+];
 
-      drinksState.push(newDrink);
-      saveDrinksData(drinksState);
-      renderDrinks(drinksState);
-      formEl.reset();
+function matchRoute(path) {
+  let cleanPath = path.split("?")[0] || "/";
+  if (cleanPath === "/index.html") {
+    cleanPath = "/";
+  }
+  const pathParts = cleanPath.split("/").filter(Boolean);
+
+  for (const route of routes) {
+    const routeParts = route.path.split("/").filter(Boolean);
+    if (routeParts.length !== pathParts.length) continue;
+
+    const params = {};
+    const isMatch = routeParts.every((part, index) => {
+      if (part.startsWith(":")) {
+        params[part.slice(1)] = decodeURIComponent(pathParts[index]);
+        return true;
+      }
+      return part === pathParts[index];
     });
+
+    if (isMatch) {
+      return { view: route.view, params };
+    }
   }
+
+  return null;
+}
+
+async function renderCurrentRoute(pathname = location.pathname) {
+  const container = document.getElementById("app");
+  if (!container) return;
+
+  container.innerHTML = "";
+  const matched = matchRoute(pathname);
+
+  if (!matched) {
+    renderNotFoundView(container);
+    return;
+  }
+
+  await matched.view(container, matched.params);
+}
+
+function navigateTo(path) {
+  if (path === location.pathname) {
+    renderCurrentRoute(path);
+    return;
+  }
+  history.pushState(null, "", path);
+  renderCurrentRoute(path);
+}
+
+document.addEventListener("click", async (event) => {
+  const link = event.target.closest("a[data-link]");
+  if (link) {
+    event.preventDefault();
+    navigateTo(link.getAttribute("href"));
+    return;
+  }
+
+  const saveBtn = event.target.closest("button[data-save-id]");
+  if (saveBtn) {
+    const id = Number(saveBtn.dataset.saveId);
+    const drink = catalogDrinks.find((d) => Number(d.id) === id);
+    if (drink) {
+      await saveCocktailToDB(drink);
+      const current = await getSavedCocktailsFromDB();
+      saveLocalSavedDrinks(current);
+      const notice = document.getElementById("router-notice");
+      if (notice) {
+        notice.textContent = `Рецепт «${drink.name}» збережено у сховищі "cocktails" для офлайн-перегляду.`;
+      }
+    }
+    return;
+  }
+
+  const removeBtn = event.target.closest("button[data-remove-id]");
+  if (removeBtn) {
+    const id = Number(removeBtn.dataset.removeId);
+    await removeCocktailFromDB(id);
+    await renderCurrentRoute("/saved");
+  }
+});
+
+window.addEventListener("popstate", () => {
+  renderCurrentRoute(location.pathname);
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+  renderCurrentRoute(location.pathname);
 });
