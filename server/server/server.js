@@ -4,7 +4,6 @@ const express = require("express");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Локальний набір рецептів напоїв домену (Варіант №15)
 const cocktails = [
   {
     id: 1,
@@ -79,10 +78,8 @@ const cocktails = [
   },
 ];
 
-// Роздача статичних файлів клієнтської частини з папки server/public
 app.use(express.static(path.join(__dirname, "../..")));
 
-// GET /api/cocktails?search=... — локальний пошук та список рецептів
 app.get("/api/cocktails", (req, res) => {
   const query = String(req.query.search || "")
     .trim()
@@ -100,7 +97,6 @@ app.get("/api/cocktails", (req, res) => {
   res.status(200).json(filtered);
 });
 
-// GET /api/cocktails/:id — один рецепт за id або 404
 app.get("/api/cocktails/:id", (req, res) => {
   const id = Number(req.params.id);
   const cocktail = cocktails.find((item) => item.id === id);
@@ -114,7 +110,6 @@ app.get("/api/cocktails/:id", (req, res) => {
   return res.status(200).json(cocktail);
 });
 
-// Обробка неіснуючих /api/* маршрутів кодом 404 у форматі JSON
 app.use("/api", (req, res) => {
   res.status(404).json({ error: "Ендпоінт API не знайдено" });
 });
