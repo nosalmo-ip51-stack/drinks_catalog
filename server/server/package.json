@@ -1,0 +1,12 @@
+{
+  "name": "drinks-catalog-server",
+  "version": "1.0.0",
+  "description": "Локальний сервер для каталогу рецептів напоїв (Практична робота №14, варіант 15)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

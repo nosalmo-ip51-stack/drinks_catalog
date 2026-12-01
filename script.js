@@ -77,6 +77,30 @@ const catalogDrinks = [
   },
 ];
 
+async function fetchCocktails(searchQuery = "") {
+  const encoded = encodeURIComponent(searchQuery.trim());
+  const url = encoded ? `/api/cocktails?search=${encoded}` : "/api/cocktails";
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HTTP помилка: ${response.status}`);
+    }
+    const data = await response.json();
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.error("Помилка завантаження рецептів з локального сервера:", error);
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return catalogDrinks;
+    return catalogDrinks.filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        (d.ingredients && d.ingredients.toLowerCase().includes(q)) ||
+        (d.type && d.type.toLowerCase().includes(q)),
+    );
+  }
+}
+
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -158,7 +182,6 @@ async function removeCocktailFromDB(id) {
   });
 }
 
-// Повторно використовувана функція рендеру списку карток рецептів (з практикуму 7)
 function renderDrinksList(drinks, options = {}) {
   const { showSaveBtn = true, showRemoveBtn = false } = options;
 
@@ -194,7 +217,6 @@ function renderDrinksList(drinks, options = {}) {
     `;
 }
 
-// Повторно використовувана функція рендеру детальної картки одного рецепта
 function renderDrinkDetailCard(drink) {
   return `
         <article class="recipe-card" style="max-width: 680px; border: 1px solid #ddd; padding: 20px; border-radius: 10px; background: #fff;">
@@ -214,31 +236,30 @@ function renderDrinkDetailCard(drink) {
     `;
 }
 
-// View 1 (/): Пошук та список рецептів каталогу
-function renderHomeView(container) {
+async function renderHomeView(container) {
   container.innerHTML = `
         <h2>Пошук і список рецептів напоїв</h2>
         <div style="margin-bottom: 18px;">
             <input id="search-input" type="text" placeholder="Пошук за назвою або інгредієнтом (наприклад: м'ята, лайм, вино)..." style="width: 100%; max-width: 480px; padding: 10px; border-radius: 6px; border: 1px solid #ccc;" />
         </div>
         <div id="router-notice" style="margin-bottom: 12px; color: #1b5e20; font-weight: 600;"></div>
-        <div id="catalog-results">${renderDrinksList(catalogDrinks, { showSaveBtn: true, showRemoveBtn: false })}</div>
+        <div id="catalog-results"><p>Завантаження...</p></div>
     `;
 
   const searchInput = document.getElementById("search-input");
   const resultsBox = document.getElementById("catalog-results");
 
+  const initialDrinks = await fetchCocktails("");
+  if (resultsBox) {
+    resultsBox.innerHTML = renderDrinksList(initialDrinks, {
+      showSaveBtn: true,
+      showRemoveBtn: false,
+    });
+  }
+
   if (searchInput && resultsBox) {
-    searchInput.addEventListener("input", () => {
-      const q = searchInput.value.trim().toLowerCase();
-      const filtered = !q
-        ? catalogDrinks
-        : catalogDrinks.filter(
-            (d) =>
-              d.name.toLowerCase().includes(q) ||
-              (d.ingredients && d.ingredients.toLowerCase().includes(q)) ||
-              (d.type && d.type.toLowerCase().includes(q)),
-          );
+    searchInput.addEventListener("input", async () => {
+      const filtered = await fetchCocktails(searchInput.value);
       resultsBox.innerHTML = renderDrinksList(filtered, {
         showSaveBtn: true,
         showRemoveBtn: false,
@@ -247,11 +268,12 @@ function renderHomeView(container) {
   }
 }
 
-// View 2 (/cocktails/:id): Деталі конкретного рецепта за id
 async function renderCocktailDetailView(container, params) {
   const id = Number(params.id);
+  const apiDrinks = await fetchCocktails("");
   const saved = await getSavedCocktailsFromDB();
   const drink =
+    apiDrinks.find((d) => Number(d.id) === id) ||
     catalogDrinks.find((d) => Number(d.id) === id) ||
     saved.find((d) => Number(d.id) === id);
 
@@ -269,7 +291,6 @@ async function renderCocktailDetailView(container, params) {
     `;
 }
 
-// View 3 (/saved): Збережені рецепти зі сховища "cocktails" для офлайн-перегляду
 async function renderSavedCocktailsView(container) {
   const savedItems = await getSavedCocktailsFromDB();
   container.innerHTML = `
@@ -279,7 +300,6 @@ async function renderSavedCocktailsView(container) {
     `;
 }
 
-// Сторінка 404 для неіснуючих маршрутів
 function renderNotFoundView(
   container,
   message = "Сторінку не знайдено (404).",
@@ -293,7 +313,6 @@ function renderNotFoundView(
     `;
 }
 
-// Таблиця маршрутів SPA для домену «Каталог рецептів напоїв» (Варіант №15)
 const routes = [
   { path: "/", view: renderHomeView },
   { path: "/cocktails/:id", view: renderCocktailDetailView },
@@ -363,7 +382,10 @@ document.addEventListener("click", async (event) => {
   const saveBtn = event.target.closest("button[data-save-id]");
   if (saveBtn) {
     const id = Number(saveBtn.dataset.saveId);
-    const drink = catalogDrinks.find((d) => Number(d.id) === id);
+    const list = await fetchCocktails("");
+    const drink =
+      list.find((d) => Number(d.id) === id) ||
+      catalogDrinks.find((d) => Number(d.id) === id);
     if (drink) {
       await saveCocktailToDB(drink);
       const current = await getSavedCocktailsFromDB();
